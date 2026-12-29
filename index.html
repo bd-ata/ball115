@@ -358,6 +358,31 @@
   }
   .hidden { display: none !important; }
   a { color: var(--blue); font-weight: 900; }
+  /* 休息畫面專屬控制盒 */
+  .rest-panel {
+    background: linear-gradient(135deg, #fffaf2 0%, #f2f8ff 100%);
+    border: 1.5px solid #ffd59e;
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    box-shadow: 0 2px 8px rgba(16,50,94,.08);
+  }
+  .rest-thumbs {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+  }
+  .rest-thumb {
+    position: relative; width: 112px; height: 64px; border-radius: 10px;
+    overflow: hidden; border: 3px solid transparent; cursor: pointer;
+    background: var(--deep); padding: 0; min-height: 0;
+    box-shadow: 0 2px 6px rgba(13,44,82,.18);
+  }
+  .rest-thumb.active { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(255,138,30,.4); }
+  .rest-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rest-thumb-del {
+    position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; min-height: 22px;
+    border-radius: 50%; background: rgba(13,44,82,.82); color: #fff;
+    font-size: 13px; line-height: 20px; padding: 0; text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -404,12 +429,13 @@
     <div class="row" style="margin-top:12px">
       <button class="live" id="btnCamStart" style="font-size:19px;padding:15px">🎥 開始拍攝並傳送畫面</button>
     </div>
-    <div class="row row2">
+    <div class="row row3">
       <button class="ghost" id="btnCamFlip" style="font-size:15px">🔄 切換前／後鏡頭</button>
       <button class="ghost" id="btnCamAudio" style="font-size:15px">🎤 現場收音：開</button>
+      <button class="ghost" id="btnCamQuality" style="font-size:14px">📶 多機流暢 540p</button>
     </div>
     <div id="camPageStatus"></div>
-    <p class="hint" style="margin:10px 0 0;font-size:13px">💡 建議將手機橫放架在腳架上，畫面會自動以 16:9 傳回導播主控台；拍攝時請保持螢幕開啟。</p>
+    <p class="hint" style="margin:10px 0 0;font-size:13px">💡 建議將手機橫放架在腳架上；同時跑 2～3 台攝影機時建議維持「多機流暢 540p」最不卡頓！</p>
   </section>
 
   <!-- 內建中文家長觀眾觀看頁（?w=房號） -->
@@ -508,6 +534,44 @@
 
   <!-- 畫面場景切換（主控台＋遙控器皆可用） -->
   <div class="chips score-only" id="sceneChips" role="group" aria-label="切換畫面"></div>
+
+  <!-- ☕ 休息畫面背景設定面板（切到「休息」自動展開，也可賽前點按鈕先上傳圖片） -->
+  <div class="rest-panel host-only hidden" id="restPanel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <strong style="font-size:15px">☕ 休息畫面背景設定（選圖片或選機位）</strong>
+      <div class="chips" style="margin-top:0">
+        <button class="chip small" id="btnRestModeImg">🖼️ 自選圖片</button>
+        <button class="chip small" id="btnRestModeCam">🎥 指定機位</button>
+        <button class="chip small" id="btnRestModeBg">🎨 經典藍底</button>
+        <button class="chip small" id="btnRestShowScore">📊 中場比分卡：開</button>
+      </div>
+    </div>
+
+    <!-- 自選圖片設定 -->
+    <div id="restImageBox" style="margin-top:10px">
+      <div class="chips" style="margin-top:0">
+        <input type="file" id="restImgInput" accept="image/*" multiple style="display:none">
+        <button class="accent" id="btnPickRestImg" style="padding:8px 14px;min-height:38px;font-size:14px">📁 選擇休息圖片（可選多張）</button>
+        <button class="chip small" id="btnRestFit">🖼️ 完整顯示（不裁字）</button>
+        <button class="chip small" id="btnRestSlide">🔄 自動輪播：關</button>
+        <button class="chip small" id="btnRestClearImgs">🗑️ 清空圖片</button>
+      </div>
+      <div class="rest-thumbs" id="restThumbs"></div>
+      <p class="hint" id="restImgHint" style="margin:6px 0 0;font-size:13px">可從 iPad 相簿或電腦選擇賽程表、活動海報、班級加油圖；圖片會暫存在這台瀏覽器，重整不用重選。</p>
+    </div>
+
+    <!-- 指定機位設定 -->
+    <div id="restCamBox" class="hidden" style="margin-top:10px">
+      <div class="chips" style="margin-top:0" id="restCamChips">
+        <span class="hint" style="font-size:13px">休息時顯示：</span>
+        <button class="chip small" data-rest-cam="active">跟隨目前機位</button>
+        <button class="chip small" data-rest-cam="1">機位 1（全景）</button>
+        <button class="chip small" data-rest-cam="2">機位 2（本壘）</button>
+        <button class="chip small" data-rest-cam="3">機位 3（特寫）</button>
+        <button class="chip small" data-rest-cam="local">本機鏡頭</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 即時控分區（緊貼導播切換列下方，好操作又好對照） -->
   <section class="score-only" style="margin-top:10px">
@@ -1266,8 +1330,9 @@ function renderAllUI() {
     b.className = "chip" + (b.dataset.inn === S.period ? " on" : "");
   });
   Array.prototype.forEach.call($("sceneChips").children, function (b) {
-    b.className = "chip" + (b.dataset.scene === S.scene ? " on" : "");
+    if (b.dataset.scene) b.className = "chip" + (b.dataset.scene === S.scene ? " on" : "");
   });
+  if (IS_HOST && typeof updateRestPanelVisibility === "function") updateRestPanelVisibility();
 
   if (IS_REMOTE) {
     $("miniTitle").textContent = S.title || "直播賽事";
@@ -1461,6 +1526,14 @@ SCENES.forEach(function (cfg) {
   b.addEventListener("click", function () { dispatchAction({ kind: "setField", field: "scene", value: cfg[0] }); });
   $("sceneChips").appendChild(b);
 });
+if (IS_HOST) {
+  var restToggleChip = document.createElement("button");
+  restToggleChip.id = "btnToggleRestPanel";
+  restToggleChip.className = "chip small";
+  restToggleChip.style.marginLeft = "auto";
+  restToggleChip.textContent = "🖼️ 預先設定休息圖片";
+  $("sceneChips").appendChild(restToggleChip);
+}
 $("plusA").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "A", delta: 1 }); });
 $("minusA").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "A", delta: -1 }); });
 $("plusB").addEventListener("click", function () { dispatchAction({ kind: "deltaScore", team: "B", delta: 1 }); });
@@ -1619,6 +1692,189 @@ function paintDirectorTiles() {
 }
 
 if (IS_HOST) {
+  // 休息畫面背景設定（自選多張圖片＋自動輪播／指定機位／經典藍底）
+  var REST_STORAGE_KEY = "leleball_dir_rest_v2";
+  var restCfg = {
+    mode: "cam",        // "image" | "cam" | "bg"
+    cam: "active",      // "active" | "1" | "2" | "3" | "local"
+    fit: "contain",     // "contain"（完整顯示不裁字） | "cover"（滿版裁切）
+    showScoreCard: true,
+    autoSlide: false,
+    activeIdx: 0,
+    images: []          // [{ id, dataUrl }]
+  };
+  var restImgCache = {}; // dataUrl -> HTMLImageElement
+  var restPanelManualOpen = false;
+
+  var loadRestCfg = function () {
+    try {
+      var raw = localStorage.getItem(REST_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          if (["image", "cam", "bg"].indexOf(parsed.mode) !== -1) restCfg.mode = parsed.mode;
+          if (parsed.cam) restCfg.cam = String(parsed.cam);
+          if (["contain", "cover"].indexOf(parsed.fit) !== -1) restCfg.fit = parsed.fit;
+          if (typeof parsed.showScoreCard === "boolean") restCfg.showScoreCard = parsed.showScoreCard;
+          if (typeof parsed.autoSlide === "boolean") restCfg.autoSlide = parsed.autoSlide;
+          if (Array.isArray(parsed.images)) restCfg.images = parsed.images.slice(0, 6);
+          restCfg.activeIdx = Math.min(Math.max(0, Number(parsed.activeIdx) || 0), Math.max(0, restCfg.images.length - 1));
+        }
+      }
+    } catch (e) {}
+    restCfg.images.forEach(function (it) { preloadRestImg(it.dataUrl); });
+  };
+  var saveRestCfg = function () {
+    try { localStorage.setItem(REST_STORAGE_KEY, JSON.stringify(restCfg)); } catch (e) {}
+  };
+  var preloadRestImg = function (dataUrl) {
+    if (!dataUrl || restImgCache[dataUrl]) return;
+    var im = new Image();
+    im.src = dataUrl;
+    restImgCache[dataUrl] = im;
+  };
+  var getCurrentRestImage = function () {
+    if (!restCfg.images.length) return null;
+    var idx = Math.min(restCfg.activeIdx, restCfg.images.length - 1);
+    var item = restCfg.images[idx];
+    if (!item) return null;
+    preloadRestImg(item.dataUrl);
+    var im = restImgCache[item.dataUrl];
+    return (im && im.complete && im.naturalWidth > 0) ? im : null;
+  };
+  var compressImageFile = function (file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = reject;
+        img.onload = function () {
+          var maxSide = 1280;
+          var ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+          var cw = Math.max(1, Math.round(img.width * ratio));
+          var ch = Math.max(1, Math.round(img.height * ratio));
+          var c = document.createElement("canvas");
+          c.width = cw; c.height = ch;
+          c.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          resolve(c.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  var updateRestPanelVisibility = function () {
+    var shouldShow = (S.scene === "halftime") || restPanelManualOpen;
+    $("restPanel").classList.toggle("hidden", !shouldShow);
+    var toggleBtn = $("btnToggleRestPanel");
+    if (toggleBtn) {
+      var imgCount = restCfg.images.length;
+      toggleBtn.textContent = imgCount ? ("🖼️ 休息設定（" + imgCount + "張圖）") : "🖼️ 預先設定休息圖片";
+      toggleBtn.className = "chip small" + (shouldShow && S.scene !== "halftime" ? " orange-on" : "");
+    }
+  };
+  var renderRestUI = function () {
+    $("btnRestModeImg").className = "chip small" + (restCfg.mode === "image" ? " orange-on" : "");
+    $("btnRestModeCam").className = "chip small" + (restCfg.mode === "cam" ? " orange-on" : "");
+    $("btnRestModeBg").className = "chip small" + (restCfg.mode === "bg" ? " orange-on" : "");
+    $("btnRestShowScore").textContent = "📊 中場比分卡：" + (restCfg.showScoreCard ? "開" : "關");
+    $("btnRestShowScore").className = "chip small" + (restCfg.showScoreCard ? " on" : "");
+
+    $("restImageBox").classList.toggle("hidden", restCfg.mode !== "image");
+    $("restCamBox").classList.toggle("hidden", restCfg.mode !== "cam");
+
+    $("btnRestFit").textContent = restCfg.fit === "contain" ? "🖼️ 完整顯示（不裁字）" : "📐 滿版填滿";
+    $("btnRestFit").className = "chip small" + (restCfg.fit === "cover" ? " on" : "");
+    $("btnRestSlide").textContent = "🔄 自動輪播 8秒：" + (restCfg.autoSlide ? "開" : "關");
+    $("btnRestSlide").className = "chip small" + (restCfg.autoSlide ? " on" : "");
+
+    document.querySelectorAll("[data-rest-cam]").forEach(function (btn) {
+      btn.className = "chip small" + (btn.dataset.restCam === restCfg.cam ? " on" : "");
+    });
+
+    var thumbs = $("restThumbs");
+    thumbs.innerHTML = "";
+    restCfg.images.forEach(function (it, idx) {
+      var wrap = document.createElement("div");
+      wrap.className = "rest-thumb" + (idx === restCfg.activeIdx ? " active" : "");
+      wrap.addEventListener("click", function () {
+        restCfg.activeIdx = idx;
+        restCfg.mode = "image";
+        saveRestCfg(); renderRestUI();
+      });
+      var img = document.createElement("img");
+      img.src = it.dataUrl;
+      wrap.appendChild(img);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "rest-thumb-del"; del.textContent = "×"; del.title = "移除這張圖";
+      del.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        restCfg.images.splice(idx, 1);
+        restCfg.activeIdx = Math.min(restCfg.activeIdx, Math.max(0, restCfg.images.length - 1));
+        saveRestCfg(); renderRestUI();
+      });
+      wrap.appendChild(del);
+      thumbs.appendChild(wrap);
+    });
+    $("restImgHint").textContent = restCfg.images.length
+      ? ("已載入 " + restCfg.images.length + " 張休息圖片（點縮圖可立刻切換，最多 6 張）。")
+      : "還沒選圖片：點「📁 選擇休息圖片」從 iPad 相簿或電腦選海報、賽程表或班級合照！";
+    updateRestPanelVisibility();
+  }
+
+  loadRestCfg();
+  renderRestUI();
+
+  // 自動輪播計時器（每 8 秒換下一張休息圖）
+  setInterval(function () {
+    if (S.scene === "halftime" && restCfg.mode === "image" && restCfg.autoSlide && restCfg.images.length > 1) {
+      restCfg.activeIdx = (restCfg.activeIdx + 1) % restCfg.images.length;
+      renderRestUI();
+    }
+  }, 8000);
+
+  $("btnToggleRestPanel").addEventListener("click", function () {
+    restPanelManualOpen = !restPanelManualOpen;
+    updateRestPanelVisibility();
+  });
+  $("btnRestModeImg").addEventListener("click", function () { restCfg.mode = "image"; saveRestCfg(); renderRestUI(); });
+  $("btnRestModeCam").addEventListener("click", function () { restCfg.mode = "cam"; saveRestCfg(); renderRestUI(); });
+  $("btnRestModeBg").addEventListener("click", function () { restCfg.mode = "bg"; saveRestCfg(); renderRestUI(); });
+  $("btnRestShowScore").addEventListener("click", function () { restCfg.showScoreCard = !restCfg.showScoreCard; saveRestCfg(); renderRestUI(); });
+  $("btnRestFit").addEventListener("click", function () { restCfg.fit = restCfg.fit === "contain" ? "cover" : "contain"; saveRestCfg(); renderRestUI(); });
+  $("btnRestSlide").addEventListener("click", function () { restCfg.autoSlide = !restCfg.autoSlide; saveRestCfg(); renderRestUI(); });
+  $("btnRestClearImgs").addEventListener("click", function () {
+    if (!restCfg.images.length) return;
+    if (!window.confirm("確定清空所有休息圖片嗎？")) return;
+    restCfg.images = []; restCfg.activeIdx = 0; saveRestCfg(); renderRestUI();
+  });
+  $("btnPickRestImg").addEventListener("click", function () { $("restImgInput").click(); });
+  $("restImgInput").addEventListener("change", async function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = "";
+    if (!files.length) return;
+    for (var i = 0; i < files.length; i++) {
+      if (restCfg.images.length >= 6) break;
+      try {
+        var dataUrl = await compressImageFile(files[i]);
+        preloadRestImg(dataUrl);
+        restCfg.images.push({ id: randShort(6), dataUrl: dataUrl });
+        restCfg.activeIdx = restCfg.images.length - 1;
+        restCfg.mode = "image";
+      } catch (e) {}
+    }
+    saveRestCfg(); renderRestUI();
+  });
+  document.querySelectorAll("[data-rest-cam]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      restCfg.cam = this.dataset.restCam;
+      restCfg.mode = "cam";
+      saveRestCfg(); renderRestUI();
+    });
+  });
+
   // 自訂房間設定
   $("roomInput").value = CFG.room;
   $("shortPreviewHint").textContent = "觀眾短碼：?w=" + CFG.room;
@@ -1797,7 +2053,7 @@ if (IS_HOST) {
     ensureAudio();
     try {
       camStreams.local = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: localFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: localFacing }, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 } },
         audio: { echoCancellation: true, noiseSuppression: true }
       });
     } catch (e1) {
@@ -2001,11 +2257,15 @@ if (IS_HOST) {
   document.querySelectorAll(".cam-only").forEach(function (el) { el.classList.remove("hidden"); });
 
   var camPubClient = null, camPubStream = null, camFacing = "environment", camAudioOn = true, camLive = false;
+  var camQuality = "smooth"; // "smooth"（960x540@24fps 多機流暢） | "hd"（1280x720@30fps）
   async function openCamPreview() {
     if (camPubStream) { camPubStream.getTracks().forEach(function (t) { t.stop(); }); camPubStream = null; }
+    var vSpec = camQuality === "hd"
+      ? { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
+      : { facingMode: { ideal: camFacing }, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 } };
     try {
       camPubStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: vSpec,
         audio: camAudioOn ? { echoCancellation: true, noiseSuppression: true } : false
       });
     } catch (e1) {
@@ -2063,6 +2323,12 @@ if (IS_HOST) {
   $("btnCamAudio").addEventListener("click", function () {
     camAudioOn = !camAudioOn; this.textContent = "🎤 現場收音：" + (camAudioOn ? "開" : "關");
     if (camPubStream) camPubStream.getAudioTracks().forEach(function (t) { t.enabled = camAudioOn; });
+  });
+  $("btnCamQuality").addEventListener("click", async function () {
+    camQuality = camQuality === "smooth" ? "hd" : "smooth";
+    this.textContent = camQuality === "smooth" ? "📶 多機流暢 540p" : "✨ 高清 720p";
+    if (camLive) { await stopCamPublish(); await startCamPublish(); }
+    else { try { await openCamPreview(); } catch (e) {} }
   });
 } else if (IS_WATCH) {
   document.title = "📺 現場直播｜房號 " + CFG.room;
@@ -2381,6 +2647,19 @@ function drawActiveProgramVideo(ctx, now) {
   return false;
 }
 
+function drawImageFitted(ctx, img, mode) {
+  var iw = img.naturalWidth, ih = img.naturalHeight;
+  if (!iw || !ih) return;
+  if (mode === "cover") {
+    var s1 = Math.max(W / iw, H / ih), dw1 = iw * s1, dh1 = ih * s1;
+    ctx.drawImage(img, (W - dw1) / 2, (H - dh1) / 2, dw1, dh1);
+  } else {
+    drawBackground(ctx);
+    var s2 = Math.min(W / iw, H / ih), dw2 = iw * s2, dh2 = ih * s2;
+    ctx.drawImage(img, (W - dw2) / 2, (H - dh2) / 2, dw2, dh2);
+  }
+}
+
 function renderFrame() {
   var canvas = $("program");
   if (!canvas) return;
@@ -2395,6 +2674,33 @@ function renderFrame() {
       ctx.fillStyle = "rgba(13,44,82,0.45)"; ctx.fillRect(0, 0, W, H);
     }
     drawStandby(ctx, now);
+  } else if (S.scene === "halftime") {
+    // 休息模式：支援「自選圖片（可輪播）／指定機位／經典藍底」＋可開關中場比分卡
+    var rMode = (typeof restCfg !== "undefined") ? restCfg.mode : "cam";
+    var showCard = (typeof restCfg !== "undefined") ? restCfg.showScoreCard : true;
+
+    if (rMode === "image") {
+      var restImg = (typeof getCurrentRestImage === "function") ? getCurrentRestImage() : null;
+      if (restImg) {
+        drawImageFitted(ctx, restImg, restCfg.fit || "contain");
+      } else {
+        drawBackground(ctx);
+        ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.font = "700 32px " + FONT; ctx.fillText("尚未選擇休息圖片", W / 2, H / 2 - 40);
+        ctx.font = "500 22px " + FONT; ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillText("點下方「📁 選擇休息圖片」即可放入海報或賽程表", W / 2, H / 2 + 6);
+      }
+    } else if (rMode === "bg") {
+      drawBackground(ctx);
+    } else {
+      var targetCam = (typeof restCfg !== "undefined" && restCfg.cam && restCfg.cam !== "active") ? restCfg.cam : activeCam;
+      var rv = getCamVideoEl(targetCam);
+      if (hasReadyVideo(rv)) drawVideoCover(ctx, rv);
+      else drawBackground(ctx);
+    }
+
+    drawTitleChip(ctx);
+    if (showCard) drawRest(ctx);
   } else {
     var drew = drawActiveProgramVideo(ctx, now);
     if (!drew) {
@@ -2405,12 +2711,8 @@ function renderFrame() {
       ctx.fillText("照下方步驟 1 掃碼連接機位 1／2／3，即可在此導播切畫面", W / 2, H / 2 + 40);
     }
     drawTitleChip(ctx);
-    if (S.scene === "halftime") {
-      drawRest(ctx);
-    } else {
-      var rightEdge = drawScorebug(ctx);
-      drawBanner(ctx, rightEdge);
-    }
+    var rightEdge = drawScorebug(ctx);
+    drawBanner(ctx, rightEdge);
   }
   var clockLeft = drawClockChip(ctx);
   if (publishLive || recording) drawLiveBug(ctx, now, clockLeft);
@@ -2419,12 +2721,25 @@ function renderFrame() {
 function startCanvasRenderer() {
   if (!IS_HOST) return;
   var lastFrameTs = 0;
-  function rafLoop() { requestAnimationFrame(rafLoop); lastFrameTs = Date.now(); renderFrame(); }
+  function rafLoop() {
+    requestAnimationFrame(rafLoop);
+    var now = Date.now();
+    // 鎖定最高 30fps，減少 iPad mini 一半的 GPU／CPU 繪圖負擔，多機更順！
+    if (now - lastFrameTs < 32) return;
+    lastFrameTs = now;
+    renderFrame();
+  }
   requestAnimationFrame(rafLoop);
   try {
-    var blob = new Blob(["setInterval(function(){ postMessage(1); }, 33);"], { type: "application/javascript" });
+    var blob = new Blob(["setInterval(function(){ postMessage(1); }, 34);"], { type: "application/javascript" });
     var bgWorker = new Worker(URL.createObjectURL(blob));
-    bgWorker.onmessage = function () { if (document.hidden || Date.now() - lastFrameTs > 60) renderFrame(); };
+    bgWorker.onmessage = function () {
+      var now = Date.now();
+      if (document.hidden || now - lastFrameTs > 65) {
+        lastFrameTs = now;
+        renderFrame();
+      }
+    };
   } catch (e) {
     setInterval(function () { if (document.hidden) renderFrame(); }, 50);
   }
